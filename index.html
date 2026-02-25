@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: transparent;
+    display: flex;
+    align-items: flex-end;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  .widget {
+    width: 420px;
+    background: transparent;
+    padding: 0;
+    animation: fadeIn 0.7s ease forwards;
+  }
+
+  /* ── Fila superior ── */
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .label {
+    font-family: 'Cinzel', serif;
+    font-size: 10.5px;
+    letter-spacing: 0.2em;
+    color: rgba(255, 210, 100, 0.75);
+    text-shadow:
+      0 0 8px rgba(255, 180, 40, 0.6),
+      0 0 20px rgba(255, 140, 0, 0.3);
+    text-transform: uppercase;
+  }
+
+  .count {
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    text-align: right;
+  }
+
+  .count .current {
+    font-size: 34px;
+    font-weight: 900;
+    color: #ffe680;
+    text-shadow:
+      0 0 10px rgba(255, 220, 60, 0.9),
+      0 0 25px rgba(255, 160, 0, 0.6),
+      0 0 50px rgba(255, 100, 0, 0.3),
+      0 2px 4px rgba(0,0,0,0.8);
+    display: inline-block;
+    transition: color 0.4s;
+  }
+
+  .count .total {
+    font-size: 14px;
+    color: rgba(255, 210, 120, 0.55);
+    text-shadow: 0 0 8px rgba(255,180,40,0.3);
+  }
+
+  /* ── Barra ── */
+  .bar-track {
+    height: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    border: 1px solid rgba(200, 140, 40, 0.25);
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      0 0 12px rgba(200, 100, 0, 0.15),
+      inset 0 1px 3px rgba(0,0,0,0.5);
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 6px;
+    background: linear-gradient(90deg,
+      #7a3000 0%,
+      #c97800 35%,
+      #ffe060 65%,
+      #fff4a0 85%,
+      #ffe060 100%
+    );
+    background-size: 200% 100%;
+    transition: width 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 0 10px rgba(255, 180, 0, 0.6),
+      0 0 22px rgba(255, 120, 0, 0.35);
+    animation: barShine 3s linear infinite;
+  }
+
+  /* Brillo deslizante sobre la barra */
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -60%; width: 40%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+    animation: shimmer 2.2s ease-in-out infinite;
+  }
+
+  /* Badge META */
+  .badge {
+    display: none;
+    margin-top: 8px;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: #1a0800;
+    background: linear-gradient(90deg, #f5d060, #d4960a, #f5d060);
+    background-size: 200%;
+    padding: 4px 14px;
+    border-radius: 4px;
+    text-align: center;
+    animation: badgePop 0.5s ease, badgeShine 2s linear infinite;
+    box-shadow: 0 0 16px rgba(255, 180, 0, 0.7);
+  }
+
+  /* ── Animaciones ── */
+  @keyframes fadeIn    { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes shimmer   { 0% { left:-60%; } 100% { left:120%; } }
+  @keyframes barShine  { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes badgePop  { 0% { transform:scale(0.75); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+  @keyframes badgeShine{ 0% { background-position:200%; } 100% { background-position:-200%; } }
+  @keyframes flash {
+    0%   { color: #fff; text-shadow: 0 0 30px #fff, 0 0 60px #ffe680; }
+    100% { color: #ffe680; text-shadow: 0 0 10px rgba(255,220,60,0.9), 0 0 25px rgba(255,160,0,0.6), 0 0 50px rgba(255,100,0,0.3), 0 2px 4px rgba(0,0,0,0.8); }
+  }
+  .flash { animation: flash 0.6s ease forwards; }
+</style>
+</head>
+<body>
+<div class="widget">
+
+  <div class="top-row">
+    <span class="label">Descargas · Stream 24h</span>
+    <span class="count">
+      <span class="current" id="count">—</span><span class="total" id="goal-inline"> / —</span>
+    </span>
+  </div>
+
+  <div class="bar-track">
+    <div class="bar-fill" id="bar"></div>
+  </div>
+
+  <div class="badge" id="badge">🏆 ¡Meta alcanzada!</div>
+
+</div>
+
+<script>
+  const TARGET_URL  = "https://lordsmobile.igg.com/event/lords/?key=soypan2";
+  const RETRY_MS    = 8 * 1000;   // reintento rápido si falla: 8 seg
+  const INTERVAL_MS = 5 * 60 * 1000; // intervalo normal: 5 min
+
+  // Cache en memoria (sobrevive mientras la página esté abierta)
+  let cache = { downloads: null, goal: null };
+  let lastCount = null;
+  let retryTimer = null;
+
+  const fmt = n => n.toLocaleString("es-ES");
+
+  function renderData(downloads, goal) {
+    const pct = +(Math.min((downloads / goal) * 100, 100).toFixed(1));
+
+    const countEl = document.getElementById("count");
+    if (lastCount !== null && lastCount !== downloads) {
+      countEl.classList.remove("flash");
+      void countEl.offsetWidth;
+      countEl.classList.add("flash");
+    }
+    lastCount = downloads;
+
+    countEl.textContent                                 = fmt(downloads);
+    document.getElementById("goal-inline").textContent  = " / " + fmt(goal);
+    document.getElementById("bar").style.width          = pct + "%";
+    document.getElementById("badge").style.display      = pct >= 100 ? "block" : "none";
+  }
+
+  async function fetchDownloads(isRetry = false) {
+    try {
+      const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(TARGET_URL)}`;
+      const res   = await fetch(proxy, { signal: AbortSignal.timeout(10000) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+
+      const json = await res.json();
+      const doc  = new DOMParser().parseFromString(json.contents, "text/html");
+
+      const currentEl = doc.querySelector(".progress__num-current span[data-txt]");
+      const goalEl    = doc.querySelector(".progress__total span[data-txt]");
+      if (!currentEl) throw new Error("Selector no encontrado");
+
+      const downloads = parseInt(currentEl.getAttribute("data-txt"));
+      const goal      = goalEl ? parseInt(goalEl.getAttribute("data-txt")) : 1500;
+      if (isNaN(downloads)) throw new Error("data-txt vacío");
+
+      // Éxito → guarda en cache y renderiza
+      cache = { downloads, goal };
+      renderData(downloads, goal);
+
+      // Programa el siguiente ciclo normal
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => fetchDownloads(false), INTERVAL_MS);
+
+    } catch (e) {
+      console.warn("[overlay] fetch falló:", e.message);
+
+      // Si tenemos datos en cache, los mostramos igual
+      if (cache.downloads !== null) {
+        renderData(cache.downloads, cache.goal);
+        console.info("[overlay] usando datos cacheados:", cache);
+      }
+
+      // Reintenta rápido hasta que funcione
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => fetchDownloads(true), RETRY_MS);
+    }
+  }
+
+  // Arranque
+  fetchDownloads();
+</script>
+</body>
+</html>
